@@ -1,193 +1,195 @@
 <!DOCTYPE html>
-<html lang="fr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HydroGuard : l'eau du campus en direct</title>
+<html lang="fr" data-theme="clair"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HydroGuard : supervision de l'eau du campus</title>
+<meta name="description" content="HydroGuard surveille le niveau et la qualité de l'eau des réservoirs du campus social de l'ESP-UCAD.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2312306B'/><path d='M16 6c5 7 7 10 7 13a7 7 0 0 1-14 0c0-3 2-6 7-13z' fill='%231CC5B7'/></svg>">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&family=Unbounded:wght@700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <style>
-/* ===== HYDROGUARD : feuille de style =====
-   Couleurs : modifie seulement les variables ci-dessous */
-:root{--indigo:#12306B;--turq:#1CC5B7;--sun:#FFC21A;--coral:#FF5C47;--fond:#EEF8F7;--texte:#0E1F3D;--gris:#5A6F86;--blanc:#fff;--ok:#1CC5B7;--moy:#FFC21A;--bas:#FF5C47}
+:root{--indigo:#12306B;--turq:#1CC5B7;--sun:#FFC21A;--coral:#FF5C47;--fond:#EEF8F7;--carte:#fff;--texte:#0E1F3D;--gris:#5A6F86;--trait:#12306B;--ok:#1CC5B7;--moy:#FFC21A;--bas:#FF5C47;--mut:#8A99A8}
+[data-theme=sombre]{--fond:#0A1624;--carte:#12263B;--texte:#E6F0F4;--gris:#92A9B8;--trait:#3E6A96}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;background:var(--fond);color:var(--texte);font:16px/1.6 Outfit,Arial,sans-serif}
-h1,h2,h3,.logo{font-family:Unbounded,Outfit,sans-serif;font-weight:700;margin:0;line-height:1.15}
-.motif{height:22px;background:linear-gradient(135deg,var(--sun) 25%,transparent 25%) -11px 0/22px 22px,linear-gradient(225deg,var(--sun) 25%,transparent 25%) -11px 0/22px 22px,linear-gradient(315deg,var(--coral) 25%,transparent 25%) 0 0/22px 22px,linear-gradient(45deg,var(--coral) 25%,var(--indigo) 25%) 0 0/22px 22px}
-
-header{display:flex;align-items:center;gap:20px;padding:14px 28px;background:var(--indigo);color:#fff;flex-wrap:wrap}
-.logo{font-size:20px;display:flex;align-items:center;gap:10px}
-.goutte{width:18px;height:24px;background:var(--turq);border-radius:50% 50% 50% 50%/65% 65% 35% 35%;transform:rotate(180deg);box-shadow:5px 5px 0 var(--sun)}
-.direct{margin-left:auto;display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
-.direct i{width:10px;height:10px;border-radius:50%;background:var(--turq);animation:bat 1.4s infinite}
-@keyframes bat{50%{transform:scale(1.7);opacity:.4}}
-
-.hero{position:relative;overflow:hidden;background:var(--indigo);color:#fff;padding:50px 28px 60px;
- background-image:radial-gradient(circle,rgba(28,197,183,.55) 0 3px,transparent 4px),radial-gradient(circle,rgba(255,194,26,.5) 0 3px,transparent 4px);background-size:36px 36px;background-position:0 0,18px 18px}
-.hero-in{max-width:1100px;margin:0 auto;position:relative;z-index:1}
-.hero h1{font-size:clamp(28px,5vw,50px);max-width:15ch}.hero p{max-width:52ch;font-size:18px;opacity:.92}
-.rosace{position:absolute;right:-60px;top:50%;width:300px;height:300px;margin-top:-150px;border-radius:50%;background:repeating-conic-gradient(var(--sun) 0 10deg,var(--coral) 10deg 20deg);animation:tourne 50s linear infinite;opacity:.9}
-.rosace::after{content:"";position:absolute;inset:34%;border-radius:50%;background:var(--indigo);border:8px solid var(--turq)}
-@keyframes tourne{to{transform:rotate(360deg)}}
-
-.kpis{max-width:1100px;margin:-30px auto 0;padding:0 28px;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;position:relative;z-index:2}
-.kpi{background:#fff;border:3px solid var(--indigo);border-radius:14px;padding:12px 16px;box-shadow:5px 5px 0 var(--c)}
-.kpi small{color:var(--gris);display:block}.kpi b{font-family:Unbounded,sans-serif;font-size:26px}
-
-section{max-width:1100px;margin:0 auto;padding:54px 28px 0}
-h2{font-size:26px}.sous{color:var(--gris);margin:6px 0 22px}
-.carte-zone{display:grid;grid-template-columns:1.7fr 1fr;gap:22px}
-.map{background:#DDF1EE;border:3px solid var(--indigo);border-radius:18px;overflow:hidden}
-.map svg{display:block;width:100%;height:auto}
-.bat{fill:url(#pts);stroke:var(--indigo);stroke-width:3}
-.nom{font:600 13px Outfit,sans-serif;fill:var(--indigo)}
-.tuyau{stroke:var(--indigo);stroke-width:10;fill:none;stroke-linecap:round}
-.eau-t{stroke:var(--turq);stroke-width:4;fill:none;stroke-dasharray:3 12;stroke-linecap:round;animation:coule 1.2s linear infinite}
-@keyframes coule{to{stroke-dashoffset:-15}}
-.pin{cursor:pointer;outline:none}
-.pin .anneau{fill:none;stroke:var(--c);stroke-width:4;transform-box:fill-box;transform-origin:center;animation:onde 2.2s ease-out infinite}
-@keyframes onde{from{transform:scale(1);opacity:1}to{transform:scale(1.9);opacity:0}}
-.pin .corps{fill:var(--c);stroke:var(--indigo);stroke-width:4;transition:transform .2s;transform-box:fill-box;transform-origin:center}
-.pin:hover .corps,.pin:focus .corps,.pin.on .corps{transform:scale(1.2)}
-.pin text{font:700 15px Unbounded,sans-serif;fill:var(--indigo);text-anchor:middle;pointer-events:none}
-.pin.on .corps{stroke:var(--coral)}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.chip{font:600 14px Outfit,sans-serif;padding:7px 14px;border-radius:20px;border:3px solid var(--indigo);background:#fff;color:var(--indigo);cursor:pointer}
-.chip.on{background:var(--indigo);color:#fff}
-
-.panneau{background:#fff;border:3px solid var(--indigo);border-radius:18px;padding:22px;box-shadow:8px 8px 0 var(--sun);align-self:start}
-.panneau h3{font-size:20px}.panneau small{color:var(--gris)}
-.cuve{height:170px;margin:16px 0;border:3px solid var(--indigo);border-radius:14px;position:relative;overflow:hidden;background:var(--fond)}
-.niveau{position:absolute;left:0;right:0;bottom:0;background:var(--c);transition:height 1.2s ease}
-.niveau::before{content:"";position:absolute;left:0;right:0;top:-11px;height:12px;background:var(--c);
- -webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 12'><path d='M0 6Q10 0 20 6T40 6V12H0Z'/></svg>") repeat-x 0 0/40px 12px;mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 12'><path d='M0 6Q10 0 20 6T40 6V12H0Z'/></svg>") repeat-x 0 0/40px 12px;animation:vague 2.2s linear infinite}
-@keyframes vague{to{-webkit-mask-position:40px 0;mask-position:40px 0}}
-.bulle{position:absolute;bottom:-10px;width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.7);animation:monte 4s ease-in infinite}
-@keyframes monte{to{transform:translateY(-170px);opacity:0}}
-.pct{position:absolute;inset:0;display:grid;place-items:center;font:700 40px Unbounded,sans-serif;color:var(--indigo);text-shadow:0 0 0 #fff,2px 2px 0 #fff,-2px -2px 0 #fff,2px -2px 0 #fff,-2px 2px 0 #fff}
-.etat{display:inline-block;font-weight:700;font-size:13px;padding:3px 12px;border-radius:14px;background:var(--c);color:var(--indigo);border:2px solid var(--indigo)}
-.infos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
-.infos div{background:var(--fond);border-radius:10px;padding:8px 12px}.infos b{display:block;font-size:18px}
-
-.graph{background:#fff;border:3px solid var(--indigo);border-radius:18px;padding:18px;overflow-x:auto}
-.avert{margin:30px 0 0;padding:14px 18px;border-left:6px solid var(--sun);background:#fff;border-radius:0 12px 12px 0;color:var(--gris);font-size:14px}
-footer{margin-top:60px;text-align:center;color:var(--gris);padding-bottom:30px;font-size:14px}footer .motif{margin-bottom:24px}
-@media(max-width:860px){.carte-zone{grid-template-columns:1fr}.rosace{opacity:.35}}
+h1,h2,h3,.logo{font-family:Unbounded,Outfit,sans-serif;font-weight:700;margin:0;line-height:1.2}
+h2{font-size:25px}h3{font-size:17px}a{color:inherit}
+.motif{height:20px;background:linear-gradient(135deg,var(--sun) 25%,transparent 25%) -10px 0/20px 20px,linear-gradient(225deg,var(--sun) 25%,transparent 25%) -10px 0/20px 20px,linear-gradient(315deg,var(--coral) 25%,transparent 25%) 0 0/20px 20px,linear-gradient(45deg,var(--coral) 25%,#12306B 25%) 0 0/20px 20px}
+header{position:sticky;top:0;z-index:20;background:#12306B;color:#fff;display:flex;align-items:center;gap:16px;padding:10px 20px;flex-wrap:wrap}
+.logo{font-size:19px;display:flex;align-items:center;gap:9px;text-decoration:none}
+.goutte{width:16px;height:22px;background:var(--turq);border-radius:50% 50% 50% 50%/65% 65% 35% 35%;transform:rotate(180deg);box-shadow:4px 4px 0 var(--sun)}
+nav{display:flex;gap:2px;overflow-x:auto;flex:1}nav a{color:#fff;text-decoration:none;padding:6px 11px;border-radius:16px;font-weight:600;font-size:14px;white-space:nowrap;opacity:.8}
+nav a.on,nav a:hover{opacity:1;background:rgba(255,255,255,.16)}
+.outils{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600}
+.pt{width:9px;height:9px;border-radius:50%;background:var(--turq);display:inline-block;margin-right:5px;animation:bat 1.4s infinite}.pt.x{background:var(--coral);animation:none}
+@keyframes bat{50%{transform:scale(1.6);opacity:.4}}
+button,select,input{font:inherit}
+.btn{border:3px solid #12306B;background:var(--sun);color:#12306B;font-weight:700;border-radius:20px;padding:5px 15px;cursor:pointer}.btn.s{background:var(--carte);color:var(--texte);border-color:var(--trait)}.btn.p{padding:2px 12px;font-size:14px}
+.outils select,.outils .btn{font-size:13px;padding:4px 10px;border-radius:14px}
+main{max-width:1100px;margin:0 auto;padding:34px 20px 20px;min-height:70vh}
+.sous{color:var(--gris);margin:4px 0 20px}
+.hero{background:#12306B;color:#fff;border-radius:20px;padding:44px 32px;position:relative;overflow:hidden;background-image:radial-gradient(circle,rgba(28,197,183,.5) 0 3px,transparent 4px);background-size:34px 34px}
+.hero h1{font-size:clamp(26px,5vw,44px);max-width:16ch}.hero p{max-width:55ch;font-size:18px;opacity:.93}
+.ros{position:absolute;right:-70px;top:50%;width:280px;height:280px;margin-top:-140px;border-radius:50%;background:repeating-conic-gradient(var(--sun) 0 10deg,var(--coral) 10deg 20deg);animation:tr 50s linear infinite;opacity:.85}
+.ros::after{content:"";position:absolute;inset:34%;border-radius:50%;background:#12306B;border:8px solid var(--turq)}@keyframes tr{to{transform:rotate(360deg)}}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-top:18px}
+.c{background:var(--carte);border:3px solid var(--trait);border-radius:16px;padding:16px 18px}.c.o{box-shadow:6px 6px 0 var(--k,var(--sun))}
+.c small,.gris{color:var(--gris)}.c b.n{font:700 26px Unbounded,sans-serif;display:block}
+.ph{border:3px dashed var(--trait);border-radius:16px;min-height:130px;display:grid;place-items:center;text-align:center;padding:12px;color:var(--gris);font-size:14px}
+.zone{display:grid;grid-template-columns:1.7fr 1fr;gap:20px}
+.map{background:#DDF1EE;border:3px solid var(--trait);border-radius:16px;overflow:hidden}.map svg{display:block;width:100%;height:auto}
+.bat{fill:url(#pts);stroke:#12306B;stroke-width:3}.nom{font:600 13px Outfit;fill:#12306B}
+.tuy{stroke:#12306B;stroke-width:10;fill:none;stroke-linecap:round}.eau{stroke:var(--turq);stroke-width:4;fill:none;stroke-dasharray:3 12;stroke-linecap:round;animation:cl 1.2s linear infinite}@keyframes cl{to{stroke-dashoffset:-15}}
+.pin{cursor:pointer;outline:none}.pin .an{fill:none;stroke:var(--c);stroke-width:4;transform-box:fill-box;transform-origin:center;animation:on 2.2s ease-out infinite}.pin.m .an{animation:none;opacity:0}
+@keyframes on{to{transform:scale(1.9);opacity:0}}
+.pin .co{fill:var(--c);stroke:#12306B;stroke-width:4;transition:transform .2s;transform-box:fill-box;transform-origin:center}.pin:hover .co,.pin.on .co{transform:scale(1.2)}
+.pin text{font:700 15px Unbounded;fill:#12306B;text-anchor:middle;pointer-events:none}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.chip{padding:6px 13px;border-radius:18px;border:3px solid var(--trait);background:var(--carte);color:var(--texte);font-weight:600;cursor:pointer}.chip.on{background:#12306B;color:#fff}
+.pan{align-self:start;box-shadow:8px 8px 0 var(--sun)}
+.cuve{height:160px;margin:14px 0;border:3px solid var(--trait);border-radius:14px;position:relative;overflow:hidden;background:var(--fond)}
+.niv{position:absolute;left:0;right:0;bottom:0;background:var(--c);transition:height 1.2s}
+.niv::before{content:"";position:absolute;left:0;right:0;top:-11px;height:12px;background:var(--c);-webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 12'><path d='M0 6Q10 0 20 6T40 6V12H0Z'/></svg>") repeat-x 0 0/40px 12px;mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 12'><path d='M0 6Q10 0 20 6T40 6V12H0Z'/></svg>") repeat-x 0 0/40px 12px;animation:vg 2.2s linear infinite}
+@keyframes vg{to{-webkit-mask-position:40px 0;mask-position:40px 0}}
+.pct{position:absolute;inset:0;display:grid;place-items:center;font:700 38px Unbounded;color:#12306B;text-shadow:2px 2px 0 #fff,-2px -2px 0 #fff,2px -2px 0 #fff,-2px 2px 0 #fff}
+.tag{display:inline-block;font-weight:700;font-size:12px;padding:2px 11px;border-radius:12px;background:var(--c,var(--sun));color:#12306B;border:2px solid #12306B}
+.inf{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.inf div{background:var(--fond);border-radius:10px;padding:6px 11px}.inf b{display:block}
+table{width:100%;border-collapse:collapse;background:var(--carte);border:3px solid var(--trait);border-radius:14px;overflow:hidden}
+th,td{padding:10px 13px;text-align:left;border-bottom:1px solid rgba(90,111,134,.25)}th{font-size:13px;color:var(--gris)}.tw{overflow-x:auto}
+.bar{height:12px;background:var(--fond);border:2px solid var(--trait);border-radius:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--turq)}
+.form{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin:0 0 18px}.form label{display:grid;gap:3px;font-size:13px;font-weight:600;color:var(--gris)}
+.form select,.form input,dialog input{padding:8px 11px;border-radius:10px;border:2px solid var(--trait);background:var(--carte);color:var(--texte)}
+.note{margin-top:22px;padding:12px 16px;border-left:6px solid var(--sun);background:var(--carte);border-radius:0 12px 12px 0;color:var(--gris);font-size:14px}
+.etat{padding:30px;text-align:center;color:var(--gris)}
+dialog{border:3px solid var(--trait);border-radius:16px;background:var(--carte);color:var(--texte);padding:22px}dialog form{display:grid;gap:10px}
+footer{text-align:center;color:var(--gris);padding:30px 20px;font-size:14px}footer .motif{margin-bottom:20px}
+@media(max-width:860px){.zone{grid-template-columns:1fr}.ros{opacity:.3}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
-</style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-</head>
-<body>
-<header>
-  <div class="logo"><span class="goutte"></span>HydroGuard</div>
-  <div class="direct"><i></i><span id="statut">Connexion…</span></div>
-</header>
-
-<div class="hero"><div class="hero-in">
-  <h1>L’eau du campus, en direct.</h1>
-  <p>Touchez un point sur la carte pour voir le niveau, l’autonomie et la qualité de l’eau de chaque réservoir.</p>
-</div><div class="rosace"></div></div>
-<div class="motif"></div>
-
-<div class="kpis">
-  <div class="kpi" style="--c:var(--turq)"><small>Eau disponible</small><b id="kVol">0</b> m³</div>
-  <div class="kpi" style="--c:var(--sun)"><small>Niveau moyen</small><b id="kMoy">0</b> %</div>
-  <div class="kpi" style="--c:var(--coral)"><small>Plus petite autonomie</small><b id="kAut">0</b> h</div>
-</div>
-
-<section id="carte">
-  <h2>Carte du campus</h2>
-  <p class="sous">Les points vibrent quand une mesure arrive. Touchez-en un.</p>
-  <div class="carte-zone">
-    <div>
-      <div class="map"><svg viewBox="0 0 900 460" id="svgCarte" role="img" aria-label="Carte du réseau d'eau du campus">
-        <defs><pattern id="pts" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#fff"/><circle cx="7" cy="7" r="2.5" fill="#FFC21A"/></pattern></defs>
-        <rect class="bat" x="70" y="40" width="110" height="60" rx="10"/><text class="nom" x="125" y="76" text-anchor="middle">Pavillons A et B</text>
-        <rect class="bat" x="610" y="30" width="130" height="70" rx="10"/><text class="nom" x="675" y="70" text-anchor="middle">Pavillon C</text>
-        <rect class="bat" x="690" y="250" width="140" height="80" rx="10"/><text class="nom" x="760" y="294" text-anchor="middle">Restaurant</text>
-        <rect class="bat" x="70" y="340" width="120" height="70" rx="10"/><text class="nom" x="130" y="380" text-anchor="middle">Pavillon D</text>
-        <rect class="bat" x="350" y="380" width="110" height="50" rx="10"/><text class="nom" x="405" y="410" text-anchor="middle">Bibliothèque</text>
-        <g id="tuyaux"><path class="tuyau" d="M60 230H400M230 230V135M250 230V325M400 230V170H520V115M400 230H600V355"/><path class="eau-t" d="M60 230H400M230 230V135M250 230V325M400 230V170H520V115M400 230H600V355"/></g>
-        <circle cx="48" cy="230" r="22" fill="#12306B"/><text x="48" y="235" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">Source</text>
-        <g id="pins"></g>
-      </svg></div>
-      <div class="chips" id="chips"></div>
-    </div>
-    <aside class="panneau" id="panneau"></aside>
-  </div>
-  <p class="avert">HydroGuard suit des indicateurs (niveau, pH, turbidité, température). Il ne certifie pas la potabilité : des analyses en laboratoire restent nécessaires.</p>
-</section>
-
-<section id="historique">
-  <h2>Historique</h2>
-  <p class="sous" id="titreHist"></p>
-  <div class="graph"><svg id="courbe" viewBox="0 0 640 200" style="min-width:480px;width:100%"></svg></div>
-</section>
-
-<footer><div class="motif"></div>HydroGuard · projet ESP-UCAD</footer>
-
+</style></head><body>
+<header><a class="logo" href="#accueil"><span class="goutte"></span>HydroGuard</a>
+<nav id="nav"></nav>
+<div class="outils"><span id="statut"><i class="pt"></i>Chargement…</span><select id="selRole" title="Profil (démonstration)"></select><button class="btn" id="btnLog"></button><button class="btn s" id="btnTh">Sombre</button></div></header>
+<main id="v"></main>
+<dialog id="dlg"><form id="fLog" method="dialog"><h3>Connexion</h3><input id="lEm" type="email" placeholder="E-mail" required><input id="lMd" type="password" placeholder="Mot de passe" required><div id="lEr" class="gris"></div><button class="btn">Se connecter</button></form></dialog>
+<footer><div class="motif"></div>HydroGuard · ESP-UCAD, Dakar · Les indicateurs ne remplacent pas les analyses en laboratoire.</footer>
 <script>
-/* ===== 1. CONNEXION SUPABASE : colle ici tes 2 informations (voir le guide) ===== */
-const SUPABASE_URL = '';   // ex : https://abcdxyz.supabase.co
-const SUPABASE_KEY = '';   // la clé « anon public »
-
-/* ===== 2. DONNÉES DE DÉMONSTRATION (utilisées si Supabase n'est pas rempli) ===== */
-const R=[
- {id:'R1',nom:'Château d’eau nord',bat:'Pavillons A et B',cap:20,conso:6,pct:74},
- {id:'R2',nom:'Bâche au sol',bat:'Pavillon C',cap:15,conso:5,pct:46},
- {id:'R3',nom:'Citerne du restaurant',bat:'Restaurant',cap:10,conso:4,pct:31},
- {id:'R4',nom:'Réservoir enterré',bat:'Pavillon D',cap:12,conso:3,pct:58}];
-const POS=[[230,110],[520,90],[600,330],[250,350]];   // place des points sur la carte
-let sel=0, demo=true;
+/* ===== CONFIG SUPABASE (laisser vide = mode démonstration) ===== */
+const SUPABASE_URL='', SUPABASE_KEY='';
 const $=id=>document.getElementById(id);
-const niv=p=>p>=50?['Confortable','--ok']:p>=25?['Moyen','--moy']:['Bas','--bas'];
-function init0(){R.forEach(r=>{r.q={ph:7.2,turb:1.1,temp:27};r.hist=Array.from({length:40},(_,i)=>Math.max(5,Math.min(95,r.pct+Math.round(Math.sin(i/4)*7))));r.maj=new Date()})}
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ROLES={consultation:'Consultation',tech:'Responsable technique',appro:'Responsable approvisionnement',admin:'Administrateur'};
+const PAGES=[['accueil','Projet'],['supervision','Supervision'],['qualite','Qualité'],['pompes','Pompes'],['appro','Approvisionnement'],['historique','Historique'],['alertes','Alertes'],['apropos','À propos']];
+const POS=[[230,110],[520,90],[600,330],[250,350]];
+let R=[],P=[],L=[],role='consultation',sb=null,demo=true,page='accueil',sel=0,ack=new Set(),etatConn='Chargement…',okConn=true,hR=0;
 
-/* ===== 3. SUPABASE EN TEMPS RÉEL ===== */
-function appliquer(m){const r=R.find(x=>x.id===m.reservoir_id);if(!r)return;
-  r.pct=+m.niveau_pct;r.q={ph:m.ph,turb:m.turbidite,temp:m.temperature};r.hist.push(r.pct);if(r.hist.length>40)r.hist.shift();r.maj=new Date(m.created_at)}
+/* ===== DONNÉES DE DÉMONSTRATION ===== */
+function demoData(){
+ const base=[['R1','Château d’eau nord','Pavillons A et B',20,6,74],['R2','Bâche au sol','Pavillon C',15,5,46],['R3','Citerne du restaurant','Restaurant',10,4,22],['R4','Réservoir enterré','Pavillon D',12,3,58]];
+ R=base.map(([id,nom,bat,cap,conso,pct],k)=>({id,nom,bat,cap,conso,pct,q:{ph:7.2,turb:1.1,cond:410,temp:27},analyse:'2026-12-10',maj:new Date(k==3?Date.now()-3600e3:Date.now()),
+  hist:Array.from({length:48},(_,i)=>({t:new Date(Date.now()-(48-i)*18e5),v:Math.max(5,Math.min(95,pct+Math.round(Math.sin(i/5)*8)))}))}));
+ P=[{id:'P1',nom:'Pompe forage',res:'R1',marche:true,debit:42,pression:3.1},{id:'P2',nom:'Pompe distribution B',res:'R2',marche:true,debit:30,pression:2.6},{id:'P3',nom:'Pompe restaurant',res:'R3',marche:false,debit:0,pression:0}];
+ L=[{id:1,res:'R3',four:'Fournisseur B',vol:8,st:'Livrée',d:'2026-12-08'},{id:2,res:'R2',four:'Fournisseur A',vol:10,st:'À valider',d:'2026-12-27'}];
+}
+const mut=r=>Date.now()-r.maj>600000;
+const niv=r=>mut(r)?['Capteur muet','--mut']:r.pct>=50?['Confortable','--ok']:r.pct>=25?['Moyen','--moy']:['Bas','--bas'];
+const vol=r=>r.cap*r.pct/100, aut=r=>Math.round(vol(r)/r.conso*24);
+const ago=d=>{const s=Math.round((Date.now()-d)/1000);return s<60?s+' s':s<3600?Math.round(s/60)+' min':Math.round(s/3600)+' h'};
+const peut=()=>['admin','appro'].includes(role);
+
+/* ===== SUPABASE ===== */
+function ajoute(m){const r=R.find(x=>x.id===m.reservoir_id);if(!r)return;r.pct=+m.niveau_pct;r.q={ph:m.ph,turb:m.turbidite,cond:m.conductivite,temp:m.temperature};r.maj=new Date(m.created_at);r.hist.push({t:r.maj,v:r.pct});if(r.hist.length>500)r.hist.shift()}
+async function charger(){
+ const [a,b,c]=await Promise.all([sb.from('reservoirs').select('*').order('id'),sb.from('pompes').select('*').order('id'),sb.from('livraisons').select('*').order('id',{ascending:false})]);
+ if(a.error)throw a.error;
+ R=a.data.map(x=>({id:x.id,nom:x.nom,bat:x.batiment,cap:+x.capacite_m3,conso:+x.conso_m3_jour,pct:0,q:{},analyse:x.derniere_analyse||'—',maj:new Date(0),hist:[]}));
+ P=(b.data||[]).map(x=>({id:x.id,nom:x.nom,res:x.reservoir_id,marche:x.marche,debit:x.debit,pression:x.pression}));
+ L=(c.data||[]).map(x=>({id:x.id,res:x.reservoir_id,four:x.fournisseur,vol:x.volume_m3,st:x.statut,d:(x.created_at||'').slice(0,10)}));
+ const m=await sb.from('mesures').select('*').gte('created_at',new Date(Date.now()-864e5).toISOString()).order('created_at').limit(2000);(m.data||[]).forEach(ajoute);
+}
 async function brancher(){
-  const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-  const {data:rs,error}=await sb.from('reservoirs').select('*').order('id');
-  if(error||!rs.length)throw error||new Error('vide');
-  R.length=0;rs.forEach(x=>R.push({id:x.id,nom:x.nom,bat:x.batiment,cap:+x.capacite_m3,conso:+x.conso_m3_jour,pct:0,hist:[],q:{},maj:new Date()}));
-  const {data:ms}=await sb.from('mesures').select('*').order('created_at',{ascending:false}).limit(400);
-  (ms||[]).reverse().forEach(appliquer);
-  sb.channel('direct').on('postgres_changes',{event:'INSERT',schema:'public',table:'mesures'},p=>{appliquer(p.new);maj()}).subscribe();
-  demo=false;$('statut').textContent='En direct';
+ sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);await charger();demo=false;
+ sb.channel('hg').on('postgres_changes',{event:'INSERT',schema:'public',table:'mesures'},p=>{ajoute(p.new);rafraichir()})
+  .on('postgres_changes',{event:'*',schema:'public',table:'livraisons'},async()=>{await charger();rafraichir()})
+  .on('postgres_changes',{event:'*',schema:'public',table:'pompes'},async()=>{await charger();rafraichir()})
+  .subscribe(s=>{okConn=s==='SUBSCRIBED';etatConn=okConn?'En direct':'Connexion perdue';barre()});
+ const {data}=await sb.auth.getSession();await setRole(data.session);sb.auth.onAuthStateChange((_,s)=>setRole(s));
 }
+async function setRole(s){role='consultation';if(s){const {data}=await sb.from('profils').select('role').eq('id',s.user.id).single();if(data)role=data.role}barre();rafraichir()}
 
-/* ===== 4. AFFICHAGE ===== */
-function construire(){
-  $('pins').innerHTML=R.map((r,i)=>{const [x,y]=POS[i]||[100+i*90,60];return `<g class="pin" id="pin${i}" tabindex="0" role="button" aria-label="${r.nom}" transform="translate(${x},${y})" onclick="choisir(${i})" onkeydown="if(event.key==='Enter')choisir(${i})"><circle class="anneau" r="24"/><circle class="corps" r="24"/><text y="5">${r.id}</text></g>`}).join('');
-  $('chips').innerHTML=R.map((r,i)=>`<button class="chip" id="chip${i}" onclick="choisir(${i})">${r.id}</button>`).join('');
+/* ===== BARRE DU HAUT ===== */
+function barre(){
+ $('nav').innerHTML=PAGES.map(([k,n])=>`<a href="#${k}" class="${k===page?'on':''}">${n}</a>`).join('');
+ $('statut').innerHTML=`<i class="pt ${okConn?'':'x'}"></i>${demo?'Mode démonstration':etatConn}`;
+ $('selRole').style.display=demo?'':'none';$('selRole').value=role;
+ $('btnLog').style.display=demo?'none':'';$('btnLog').textContent=role==='consultation'&&!(sb&&sb.auth&&false)?'Connexion':'Profil : '+ROLES[role]+' (quitter)';
 }
-function choisir(i){sel=i;maj();}
-function maj(){
-  R.forEach((r,i)=>{const [,c]=niv(r.pct);$('pin'+i).style.setProperty('--c',`var(${c})`);$('pin'+i).classList.toggle('on',i===sel);$('chip'+i).classList.toggle('on',i===sel);$('chip'+i).textContent=`${r.id} · ${Math.round(r.pct)} %`});
-  const vols=R.map(r=>r.cap*r.pct/100);
-  $('kVol').textContent=vols.reduce((a,b)=>a+b,0).toFixed(1);
-  $('kMoy').textContent=Math.round(R.reduce((a,r)=>a+r.pct,0)/R.length);
-  $('kAut').textContent=Math.min(...R.map((r,i)=>Math.round(vols[i]/r.conso*24)));
-  const r=R[sel],vol=vols[sel],[lib,c]=niv(r.pct),s=Math.round((Date.now()-r.maj)/1000);
-  const f=v=>v==null||v===''?'—':v;
-  $('panneau').innerHTML=`<h3>${r.id} : ${r.nom}</h3><small>Alimente : ${r.bat}</small>
-   <div class="cuve" style="--c:var(${c})"><div class="niveau" style="height:${r.pct}%"></div>${[15,45,75].map((l,k)=>`<span class="bulle" style="left:${l}%;animation-delay:${k*1.2}s"></span>`).join('')}<div class="pct">${Math.round(r.pct)} %</div></div>
-   <span class="etat" style="--c:var(${c})">${lib}</span>
-   <div class="infos"><div><small>Volume</small><b>${vol.toFixed(1)} m³</b></div><div><small>Autonomie</small><b>≈ ${Math.round(vol/r.conso*24)} h</b></div>
-   <div><small>pH</small><b>${f(r.q.ph)}</b></div><div><small>Turbidité</small><b>${f(r.q.turb)} NTU</b></div>
-   <div><small>Température</small><b>${f(r.q.temp)} °C</b></div><div><small>Dernière mesure</small><b>${s<60?'il y a '+s+' s':'il y a '+Math.round(s/60)+' min'}</b></div></div>`;
-  $('titreHist').textContent=`${r.id} : ${r.nom}, dernières mesures`;
-  const h=r.hist,n=Math.max(h.length,2),pts=h.map((v,i)=>`${40+i*(580/(n-1))},${180-v*1.6}`).join(' ');
-  $('courbe').innerHTML=[0,50,100].map(v=>`<line x1="40" x2="620" y1="${180-v*1.6}" y2="${180-v*1.6}" stroke="#D5E6E4"/><text x="0" y="${184-v*1.6}" font-size="12" fill="#5A6F86">${v} %</text>`).join('')+(h.length>1?`<polygon points="40,180 ${pts} ${40+(h.length-1)*(580/(n-1))},180" fill="#1CC5B7" opacity=".2"/><polyline points="${pts}" fill="none" stroke="#12306B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`:'');
-}
+$('selRole').innerHTML=Object.entries(ROLES).map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
+$('selRole').onchange=e=>{role=e.target.value;rafraichir()};
+$('btnLog').onclick=async()=>{if(role!=='consultation'){await sb.auth.signOut();return}$('dlg').showModal()};
+$('fLog').onsubmit=async e=>{const {error}=await sb.auth.signInWithPassword({email:$('lEm').value,password:$('lMd').value});if(error){e.preventDefault();$('lEr').textContent='E-mail ou mot de passe incorrect.'}};
+$('btnTh').onclick=()=>{const s=document.documentElement.dataset.theme==='clair';document.documentElement.dataset.theme=s?'sombre':'clair';$('btnTh').textContent=s?'Clair':'Sombre'};
 
-/* ===== 5. DÉMARRAGE ===== */
+/* ===== OUTILS ===== */
+function csv(nom,rows){const b=new Blob(['\ufeff'+rows.map(r=>r.join(';')).join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nom;a.click()}
+const vide=t=>`<div class="etat">${t}</div>`;
+const selRes=(id,v)=>`<label>Réservoir<select id="${id}">${R.map((r,i)=>`<option value="${i}" ${i==v?'selected':''}>${r.id} : ${esc(r.nom)}</option>`).join('')}</select></label>`;
+
+/* ===== PAGES ===== */
+const V={
+accueil:()=>`<div class="hero"><h1>Fini les coupures d’eau par surprise.</h1><p>HydroGuard mesure le niveau de chaque réservoir du campus social, suit la qualité de l’eau et aide à organiser les livraisons avant la rupture.</p><br><a class="btn" href="#supervision" style="text-decoration:none">Voir la supervision</a><div class="ros"></div></div>
+<div class="grid"><div class="c o" style="--k:var(--turq)"><small>Réservoirs suivis</small><b class="n">${R.length}</b></div><div class="c o"><small>Coupures par mois (à renseigner après la visite)</small><b class="n">[ X ]</b></div><div class="c o" style="--k:var(--coral)"><small>Mesure du niveau</small><b class="n">24 h / 24</b></div></div>
+<h2 style="margin-top:44px">Le problème</h2><p class="sous">Les coupures viennent d’un stock insuffisant, mais aussi d’une pompe, d’une vanne, d’une canalisation ou de l’électricité. HydroGuard commence par mesurer pour comprendre les vraies causes.</p>
+<h2>Comment ça marche</h2><div class="grid">${[['1. Capteur','Un capteur ultrasonique mesure la distance jusqu’à la surface de l’eau.'],['2. ESP32','Le microcontrôleur filtre la mesure et calcule le niveau.'],['3. Transmission','Les données partent en Wi-Fi vers la base de données.'],['4. Plateforme','Vous suivez niveaux, qualité et livraisons depuis ce site.']].map(([a,b])=>`<div class="c"><h3>${a}</h3><p class="gris">${b}</p></div>`).join('')}</div>
+<h2 style="margin-top:44px">L’équipe, trois pôles</h2><div class="grid">${[['Génie mécanique et hydraulique','Diagnostic, calculs de capacité, étude des pompes.'],['Électronique et instrumentation','Capteurs, ESP32, communication, étalonnage.'],['Informatique','Base de données, plateforme web, suivi des livraisons.']].map(([a,b])=>`<div class="c o"><h3>${a}</h3><p class="gris">${b}</p></div>`).join('')}</div>
+<h2 style="margin-top:44px">Sur le terrain</h2><div class="grid"><div class="ph">Photo d’un réservoir<br>(à ajouter après la visite)</div><div class="ph">Photo du prototype ESP32<br>(à ajouter)</div><div class="ph">Photo de l’équipe<br>(à ajouter)</div></div>`,
+
+supervision:()=>`<h2>Supervision</h2><p class="sous">Touchez un point pour voir le détail. Un point gris signale un capteur muet.</p>
+<div class="grid" style="margin:0 0 20px"><div class="c o" style="--k:var(--turq)"><small>Eau disponible</small><b class="n" id="kV">0</b>m³</div><div class="c o"><small>Niveau moyen</small><b class="n" id="kM">0</b>%</div><div class="c o" style="--k:var(--coral)"><small>Plus petite autonomie</small><b class="n" id="kA">0</b>h</div></div>
+<div class="zone"><div><div class="map"><svg viewBox="0 0 900 460" role="img" aria-label="Carte du réseau d'eau"><defs><pattern id="pts" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#fff"/><circle cx="7" cy="7" r="2.5" fill="#FFC21A"/></pattern></defs>
+<rect class="bat" x="70" y="40" width="110" height="60" rx="10"/><text class="nom" x="125" y="76" text-anchor="middle">Pavillons A et B</text><rect class="bat" x="610" y="30" width="130" height="70" rx="10"/><text class="nom" x="675" y="70" text-anchor="middle">Pavillon C</text><rect class="bat" x="690" y="250" width="140" height="80" rx="10"/><text class="nom" x="760" y="294" text-anchor="middle">Restaurant</text><rect class="bat" x="70" y="340" width="120" height="70" rx="10"/><text class="nom" x="130" y="380" text-anchor="middle">Pavillon D</text>
+<path class="tuy" d="M60 230H400M230 230V135M250 230V325M400 230V170H520V115M400 230H600V355"/><path class="eau" d="M60 230H400M230 230V135M250 230V325M400 230V170H520V115M400 230H600V355"/><circle cx="48" cy="230" r="22" fill="#12306B"/><text x="48" y="235" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">Source</text>
+${R.map((r,i)=>{const [x,y]=POS[i]||[100+i*90,60];return `<g class="pin" id="pin${i}" tabindex="0" role="button" aria-label="${esc(r.nom)}" transform="translate(${x},${y})" onclick="ch(${i})" onkeydown="if(event.key==='Enter')ch(${i})"><circle class="an" r="24"/><circle class="co" r="24"/><text y="5">${esc(r.id)}</text></g>`}).join('')}</svg></div>
+<div class="chips">${R.map((r,i)=>`<button class="chip" id="chip${i}" onclick="ch(${i})"></button>`).join('')}</div></div><aside class="c pan" id="pan"></aside></div>
+<p class="note">HydroGuard suit des indicateurs. Il ne certifie pas la potabilité : des analyses microbiologiques en laboratoire restent nécessaires.</p>`,
+qualite:()=>`<h2>Qualité de l’eau</h2><p class="sous">Surveillance d’indicateurs physico-chimiques. Une valeur inhabituelle est un signal à vérifier, pas un verdict.</p><div class="tw"><table><tr><th>Réservoir</th><th>pH</th><th>Turbidité (NTU)</th><th>Conductivité (µS/cm)</th><th>Température (°C)</th><th>Dernière analyse labo</th></tr>${R.map(r=>`<tr><td><b>${esc(r.id)}</b> ${esc(r.nom)}</td>${['ph','turb','cond','temp'].map(k=>`<td>${r.q[k]??'—'}</td>`).join('')}<td>${esc(r.analyse)}</td></tr>`).join('')}</table></div><p class="note">Un pH et une turbidité satisfaisants n’excluent pas la présence de microorganismes pathogènes. Faites réaliser des analyses périodiques par un laboratoire compétent.</p>`,
+pompes:()=>`<h2>Pompes et réseau</h2><p class="sous">État marche/arrêt, débit et pression. Ces données arriveront quand les capteurs seront installés.</p>${P.length?`<div class="grid">${P.map(p=>`<div class="c o" style="--k:${p.marche?'var(--turq)':'var(--mut)'}"><h3>${esc(p.nom)}</h3><span class="tag" style="--c:${p.marche?'var(--ok)':'var(--mut)'}">${p.marche?'En marche':'À l’arrêt'}</span><p class="gris">Réservoir ${esc(p.res)}<br>Débit : <b>${p.debit??'—'}</b> L/min<br>Pression : <b>${p.pression??'—'}</b> bar</p><div class="bar"><i style="width:${Math.min(100,(p.pression||0)/6*100)}%"></i></div></div>`).join('')}</div>`:vide('Aucune pompe enregistrée.')}`,
+appro:()=>`<h2>Approvisionnement</h2><p class="sous">Chaque demande est validée par un responsable avant d’être envoyée au fournisseur.</p>${peut()?`<form class="form" id="fL">${selRes('fR',0)}<label>Volume (m³)<input type="number" id="fV" min="1" max="30" value="10"></label><label>Fournisseur<select id="fF"><option>Fournisseur A</option><option>Fournisseur B</option></select></label><button class="btn">Créer la demande</button></form>`:'<p class="note" style="margin-top:0">Connectez-vous avec un profil Administrateur ou Responsable approvisionnement pour créer ou valider une demande.</p>'}
+${L.length?`<div class="tw"><table><tr><th>Date</th><th>Réservoir</th><th>Fournisseur</th><th>Volume</th><th>État</th><th></th></tr>${L.map(l=>`<tr><td>${esc(l.d)}</td><td>${esc(l.res)}</td><td>${esc(l.four)}</td><td>${l.vol} m³</td><td><span class="tag">${esc(l.st)}</span></td><td>${peut()&&l.st==='À valider'?`<button class="btn p" onclick="avance(${l.id},'Validée')">Valider</button>`:peut()&&l.st==='Validée'?`<button class="btn p" onclick="avance(${l.id},'Livrée')">Marquer livrée</button>`:''}</td></tr>`).join('')}</table></div><br><button class="btn s" onclick="csv('livraisons.csv',[['date','reservoir','fournisseur','volume_m3','etat'],...L.map(l=>[l.d,l.res,l.four,l.vol,l.st])])">Exporter en CSV</button>`:vide('Aucune demande pour le moment.')}`,
+historique:()=>{const r=R[hR]||R[0];const h=r?r.hist:[];const v=h.map(x=>x.v);let rempl=0;for(let i=1;i<v.length;i++)if(v[i]-v[i-1]>15)rempl++;
+ return `<h2>Historique et statistiques</h2><p class="sous">Niveau mesuré sur les dernières 24 heures.</p><div class="form">${selRes('hS',hR)}<button class="btn s" onclick="csv('${r?r.id:'mesures'}.csv',[['horodatage','niveau_pct'],...R[hR].hist.map(x=>[x.t.toISOString(),x.v])])">Exporter en CSV</button></div>
+ <div class="grid" style="margin:0 0 16px"><div class="c"><small>Niveau moyen</small><b class="n">${v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):'—'}%</b></div><div class="c"><small>Niveau minimum</small><b class="n">${v.length?Math.round(Math.min(...v)):'—'}%</b></div><div class="c"><small>Remplissages détectés</small><b class="n">${rempl}</b></div></div>
+ <div class="c tw">${v.length>1?`<svg viewBox="0 0 640 200" style="min-width:480px;width:100%">${[0,50,100].map(y=>`<line x1="40" x2="620" y1="${180-y*1.6}" y2="${180-y*1.6}" stroke="rgba(90,111,134,.3)"/><text x="0" y="${184-y*1.6}" font-size="12" fill="var(--gris)">${y} %</text>`).join('')}<polyline fill="none" stroke="var(--turq)" stroke-width="4" stroke-linejoin="round" points="${v.map((y,i)=>`${40+i*580/(v.length-1)},${180-y*1.6}`).join(' ')}"/></svg>`:vide('Pas assez de mesures.')}</div>`},
+alertes:()=>{const A=[];R.forEach(r=>{if(mut(r))A.push([r.id,'Aucune mesure reçue depuis '+ago(r.maj),'mut']);else if(r.pct<15)A.push([r.id,'Niveau critique ('+Math.round(r.pct)+' %)','crit']);else if(r.pct<30)A.push([r.id,'Seuil de commande atteint ('+Math.round(r.pct)+' %)','cmd'])});
+ return `<h2>Alertes</h2><p class="sous">Page de suivi pour les responsables. Les alertes disparaissent quand la situation revient à la normale.</p>${A.length?`<div class="tw"><table>${A.map(([id,m,t])=>`<tr style="${ack.has(id+t)?'opacity:.5':''}"><td><b>${id}</b></td><td>${m}</td><td>${ack.has(id+t)?'Prise en charge':`<button class="btn p" onclick="ack.add('${id+t}');show()">Prendre en charge</button>`}</td></tr>`).join('')}</table></div>`:vide('Aucune alerte : tous les réservoirs sont dans la plage normale.')}`},
+apropos:()=>`<h2>À propos</h2><p class="sous">HydroGuard est un projet de l’École Supérieure Polytechnique (ESP-UCAD), Dakar, préparé pour un concours.</p><div class="grid"><div class="c o"><h3>Le projet</h3><p class="gris">Un système d’aide à la décision : mesurer, comprendre, anticiper et suivre les interventions sur l’eau du campus social.</p></div><div class="c o" style="--k:var(--turq)"><h3>L’équipe</h3><p class="gris">[ Noms des membres et de l’encadrant à compléter ]</p></div><div class="c o" style="--k:var(--coral)"><h3>Contact</h3><p class="gris">[ Adresse e-mail du projet à compléter ]</p></div></div>`};
+
+/* ===== ACTIONS ===== */
+function ch(i){sel=i;maj()}
+async function avance(id,st){if(demo){L.find(l=>l.id===id).st=st;show()}else{const {error}=await sb.from('livraisons').update({statut:st}).eq('id',id);if(error)alert('Action refusée pour votre profil.')}}
+async function creer(){const res=R[+$('fR').value].id,vol=+$('fV').value,four=$('fF').value;
+ if(demo){L.unshift({id:Date.now(),res,four,vol,st:'À valider',d:new Date().toISOString().slice(0,10)});show()}else{const {error}=await sb.from('livraisons').insert({reservoir_id:res,fournisseur:four,volume_m3:vol,statut:'À valider'});if(error)alert('Action refusée pour votre profil.')}}
+
+/* ===== AFFICHAGE ===== */
+function maj(){ // met à jour la page Supervision sans la redessiner
+ R.forEach((r,i)=>{const p=$('pin'+i);if(!p)return;const [l,c]=niv(r);p.style.setProperty('--c',`var(${c})`);p.classList.toggle('on',i===sel);p.classList.toggle('m',mut(r));$('chip'+i).classList.toggle('on',i===sel);$('chip'+i).textContent=`${r.id} · ${mut(r)?'—':Math.round(r.pct)+' %'}`});
+ const ok=R.filter(r=>!mut(r));$('kV').textContent=ok.reduce((a,r)=>a+vol(r),0).toFixed(1);$('kM').textContent=ok.length?Math.round(ok.reduce((a,r)=>a+r.pct,0)/ok.length):'—';$('kA').textContent=ok.length?Math.min(...ok.map(aut)):'—';
+ const r=R[sel],[l,c]=niv(r),f=x=>x==null?'—':x;
+ $('pan').innerHTML=`<h3>${esc(r.id)} : ${esc(r.nom)}</h3><small class="gris">Alimente : ${esc(r.bat)}</small><div class="cuve" style="--c:var(${c})"><div class="niv" style="height:${mut(r)?0:r.pct}%"></div><div class="pct">${mut(r)?'—':Math.round(r.pct)+' %'}</div></div><span class="tag" style="--c:var(${c})">${l}</span>
+ <div class="inf"><div><small>Volume</small><b>${mut(r)?'—':vol(r).toFixed(1)+' m³'}</b></div><div><small>Autonomie</small><b>${mut(r)?'—':'≈ '+aut(r)+' h'}</b></div><div><small>pH</small><b>${f(r.q.ph)}</b></div><div><small>Turbidité</small><b>${f(r.q.turb)} NTU</b></div><div><small>Température</small><b>${f(r.q.temp)} °C</b></div><div><small>Dernière mesure</small><b>${r.maj.getTime()?'il y a '+ago(r.maj):'jamais'}</b></div></div>`}
+function show(){
+ page=PAGES.some(p=>p[0]===location.hash.slice(1))?location.hash.slice(1):'accueil';barre();
+ if(!R.length){$('v').innerHTML=vide('Chargement des données…');return}
+ $('v').innerHTML=V[page]();
+ if(page==='supervision')maj();
+ if(page==='appro'&&$('fL'))$('fL').onsubmit=e=>{e.preventDefault();creer()};
+ if($('hS'))$('hS').onchange=e=>{hR=+e.target.value;show()};
+}
+function rafraichir(){page==='supervision'&&$('pin0')?(barre(),maj()):show()}
+addEventListener('hashchange',()=>{scrollTo(0,0);show()});
+
+/* ===== DÉMARRAGE ===== */
 (async()=>{
-  init0();
-  if(SUPABASE_URL&&SUPABASE_KEY){try{await brancher()}catch(e){console.warn('Supabase indisponible, mode démo',e)}}
-  if(demo){$('statut').textContent='Mode démonstration';
-    setInterval(()=>{R.forEach(r=>{r.pct=Math.max(8,Math.min(95,r.pct+(Math.random()-.55)*2.5));r.hist.push(r.pct);r.hist.shift();r.maj=new Date()});maj()},3000)}
-  construire();maj();setInterval(maj,10000);
+ demoData();
+ if(SUPABASE_URL&&SUPABASE_KEY){try{R=[];await brancher()}catch(e){console.warn(e);demoData();okConn=false;etatConn='Connexion perdue'}}
+ if(demo)setInterval(()=>{R.forEach((r,i)=>{if(i===3)return;r.pct=Math.max(8,Math.min(95,r.pct+(Math.random()-.55)*2.4));r.maj=new Date();r.hist.push({t:r.maj,v:r.pct});r.hist.shift()});rafraichir()},4000);
+ setInterval(rafraichir,15000);show();
 })();
-</script>
-</body></html>
+</script></body></html>
