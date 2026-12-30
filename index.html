@@ -71,6 +71,23 @@ dialog{width:min(430px,92vw)}dialog input{width:100%}.cx{display:grid;gap:10px;m
 #alarme{background:#E8A317;color:#12306B;padding:10px 20px;font-weight:600;position:sticky;top:56px;z-index:19}#alarme.g{background:#D93A3A;color:#fff;animation:clig 1s infinite}#alarme a{color:inherit;margin-left:10px}#alarme[hidden]{display:none}@keyframes clig{50%{background:#A82525}}
 .zone.pr{grid-template-columns:minmax(250px,1fr) 1.6fr}.cuve.grande{height:330px;flex:1;margin:0}.echelle{display:flex;flex-direction:column;justify-content:space-between;color:var(--gris);font-size:12px}
 .seuil{position:absolute;left:0;right:0;border-top:2px dashed var(--cmd);z-index:2}.seuil.c2{border-color:var(--coral)}.seuil i{position:absolute;right:6px;top:-17px;font-size:11px;font-style:normal;color:var(--gris)}
+body{background:radial-gradient(circle at 10% -8%,rgba(28,197,183,.2),transparent 42%),radial-gradient(circle at 96% 6%,rgba(255,194,26,.16),transparent 36%),var(--fond)}
+.bl{position:absolute;bottom:-24px;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;border:2px solid rgba(255,255,255,.4);animation:mt var(--d) linear infinite}@keyframes mt{to{transform:translateY(-480px) translateX(14px);opacity:0}}
+.c.rv{transition:opacity .6s ease,transform .6s ease,box-shadow .25s}.c.o:hover{transform:translateY(-4px);box-shadow:0 16px 34px rgba(18,48,107,.16)}
+.schema{padding:18px;overflow-x:auto}.schema svg{min-width:720px;width:100%;display:block}
+.sv-b{fill:var(--carte);stroke:#12306B;stroke-width:3}.sv-t{font:600 13px Outfit,sans-serif;fill:var(--texte);text-anchor:middle}
+.sv-niv{transform-box:fill-box;transform-origin:bottom;animation:svn 7s ease-in-out infinite alternate}@keyframes svn{from{transform:scaleY(1)}to{transform:scaleY(.35)}}
+.sv-fl{fill:none;stroke:var(--turq);stroke-width:3;stroke-dasharray:4 10;stroke-linecap:round;animation:cl 1.2s linear infinite}
+.sv-w{fill:none;stroke:var(--turq);stroke-width:3;stroke-linecap:round;animation:wv 1.8s ease-in-out infinite}@keyframes wv{0%,100%{opacity:.15}50%{opacity:1}}
+.auth{display:grid;grid-template-columns:1fr 1fr;border-radius:20px;overflow:hidden;box-shadow:0 20px 50px rgba(18,48,107,.18);background:var(--carte);min-height:500px;max-width:900px;margin:10px auto}
+.auth-g{background:#12306B;color:#fff;padding:36px;position:relative;overflow:hidden;background-image:radial-gradient(circle,rgba(28,197,183,.4) 0 3px,transparent 4px);background-size:34px 34px}
+.auth-g h2:after{background:var(--sun)}.auth-g ul{padding-left:20px;line-height:2;opacity:.92}
+.auth-g::before{content:"";position:absolute;left:0;right:0;bottom:-1px;height:22px;z-index:1;background:var(--carte);-webkit-mask:none repeat-x 0 0/80px 22px;mask:none repeat-x 0 0/80px 22px;animation:vg2 7s linear infinite;display:none}
+.auth-f{padding:38px;display:flex;flex-direction:column;gap:14px;justify-content:center}
+.tabs{display:flex;background:var(--fond);border-radius:14px;padding:4px}.tabs button{flex:1;border:0;background:none;padding:9px;border-radius:11px;font-weight:700;cursor:pointer;color:var(--gris);transition:all .2s}.tabs button.on{background:var(--carte);color:var(--texte);box-shadow:0 2px 8px rgba(0,0,0,.14)}
+.auth input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--bord);background:var(--carte);color:var(--texte);transition:box-shadow .2s}.auth input:focus{outline:0;box-shadow:0 0 0 3px rgba(28,197,183,.45)}
+.msg{font-size:14px;padding:9px 12px;border-radius:10px;margin:0}.msg.er{background:#FFE6E2;color:#8A1F11}.msg.ok{background:#DDF7F3;color:#0B5C54}.msg[hidden]{display:none}
+@media(max-width:860px){.auth{grid-template-columns:1fr}.auth-g{display:none}}
 @media(max-width:860px){.zone.pr,.zone{grid-template-columns:1fr}.ros{opacity:.3}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style></head><body>
@@ -79,13 +96,15 @@ dialog{width:min(430px,92vw)}dialog input{width:100%}.cx{display:grid;gap:10px;m
 <div class="outils"><span id="statut"><i class="pt"></i>Chargement…</span><button class="btn" id="btnLog"></button><button class="btn s" id="btnSon">Son : non</button><button class="btn s" id="btnTh">Sombre</button></div></header>
 <div id="alarme" hidden></div>
 <main id="v"></main>
-<dialog id="dlg"><div id="dlgIn"></div></dialog>
+
 <footer><div class="motif"></div>HydroGuard · ESP-UCAD, Dakar · Les indicateurs ne remplacent pas les analyses en laboratoire.</footer>
 <script>
 /* ===== CONFIG SUPABASE (laisser vide = mode démonstration) ===== */
-const SUPABASE_URL='https://lvsdlfvxotrkyduzsffm.supabase.co',SUPABASE_KEY='sb_publishable_A7cQlUWe5uOezbk5IR_pUQ_4zDmaLF_';
+const SUPABASE_URL='', SUPABASE_KEY='';
 const PROTOTYPE=true;                      // true = prototype (un seau) ; false = campus complet
 const SEUIL_BAS=30, SEUIL_CRIT=15;         // seuils d'alarme en %
+const GOOGLE_ACTIF=false;                  // mets true seulement après avoir activé Google dans Supabase
+const CONFIG=!!(SUPABASE_URL&&SUPABASE_KEY);
 const DELAI_MUET=180000;                   // capteur muet après 3 min sans mesure
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -110,31 +129,53 @@ const ago=d=>{const s=Math.round((Date.now()-d)/1000);return s<60?s+' s':s<3600?
 const alarmes=()=>{const A=[];R.forEach(r=>{if(mut(r))A.push([r.id,'Aucune mesure reçue depuis '+ago(r.maj),'mut']);else if(r.pct<SEUIL_CRIT)A.push([r.id,'Niveau critique ('+Math.round(r.pct)+' %)','crit']);else if(r.pct<SEUIL_BAS)A.push([r.id,'Niveau bas, commande à passer ('+Math.round(r.pct)+' %)','cmd'])});return A};
 const peut=()=>['admin','appro'].includes(role);
 
-/* ===== SUPABASE ===== */
+/* ===== BASE DE DONNÉES (Supabase) ===== */
+let canal=null,chargeOK=false,errBase='',modeAuth='connexion';
+const PROT=['supervision','qualite','pompes','appro','historique','alertes'];
+const aller=h=>location.hash==='#'+h?show(true):(location.hash=h);
 function ajoute(m){const r=R.find(x=>x.id===m.reservoir_id);if(!r)return;r.pct=+m.niveau_pct;r.q={ph:m.ph,turb:m.turbidite,cond:m.conductivite,temp:m.temperature};r.maj=new Date(m.created_at);r.hist.push({t:r.maj,v:r.pct});if(r.hist.length>500)r.hist.shift()}
-async function charger(){
- const [a,b,c]=await Promise.all([sb.from('reservoirs').select('*').order('id'),sb.from('pompes').select('*').order('id'),sb.from('livraisons').select('*').order('id',{ascending:false})]);
- if(a.error)throw a.error;
- R=a.data.map(x=>({id:x.id,nom:x.nom,bat:x.batiment,cap:+x.capacite_m3,conso:+x.conso_m3_jour,pct:0,q:{},analyse:x.derniere_analyse||'—',maj:new Date(0),hist:[]}));
+async function chargerPL(){
+ const [b,c]=await Promise.all([sb.from('pompes').select('*').order('id'),sb.from('livraisons').select('*').order('id',{ascending:false})]);
  P=(b.data||[]).map(x=>({id:x.id,nom:x.nom,res:x.reservoir_id,marche:x.marche,debit:x.debit,pression:x.pression}));
  L=(c.data||[]).map(x=>({id:x.id,res:x.reservoir_id,four:x.fournisseur,vol:x.volume_m3,st:x.statut,d:(x.created_at||'').slice(0,10)}));
- const m=await sb.from('mesures').select('*').gte('created_at',new Date(Date.now()-864e5).toISOString()).order('created_at',{ascending:false}).limit(600);(m.data||[]).reverse().forEach(ajoute);
 }
-async function brancher(){
- sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);await charger();demo=false;
- sb.channel('hg').on('postgres_changes',{event:'INSERT',schema:'public',table:'mesures'},p=>{ajoute(p.new);rafraichir()})
-  .on('postgres_changes',{event:'*',schema:'public',table:'livraisons'},async()=>{await charger();rafraichir()})
-  .on('postgres_changes',{event:'*',schema:'public',table:'pompes'},async()=>{await charger();rafraichir()})
-  .subscribe(s=>{okConn=s==='SUBSCRIBED';etatConn=okConn?'En direct':'Connexion perdue';barre()});
- const {data}=await sb.auth.getSession();await setRole(data.session);sb.auth.onAuthStateChange((_,s)=>setTimeout(()=>setRole(s),0));
+async function charger(){
+ const a=await sb.from('reservoirs').select('*').order('id');if(a.error)throw a.error;
+ R=a.data.map(x=>({id:x.id,nom:x.nom,bat:x.batiment,cap:+x.capacite_m3||1,conso:+x.conso_m3_jour||1,pct:0,q:{},analyse:x.derniere_analyse||'—',maj:new Date(0),hist:[]}));
+ await chargerPL();
+ const m=await sb.from('mesures').select('*').gte('created_at',new Date(Date.now()-864e5).toISOString()).order('created_at',{ascending:false}).limit(600);
+ if(m.error)throw m.error;(m.data||[]).reverse().forEach(ajoute);
 }
-async function setRole(s){user=s?s.user:null;role='consultation';if(s){const {data}=await sb.from('profils').select('role').eq('id',s.user.id).single();if(data)role=data.role}barre();rafraichir()}
+async function rech(){try{await chargerPL();rafraichir()}catch(e){}}
+function ecouter(){
+ canal=sb.channel('hg'+Date.now())
+  .on('postgres_changes',{event:'INSERT',schema:'public',table:'mesures'},p=>{ajoute(p.new);rafraichir()})
+  .on('postgres_changes',{event:'*',schema:'public',table:'livraisons'},rech)
+  .on('postgres_changes',{event:'*',schema:'public',table:'pompes'},rech)
+  .subscribe(st=>{okConn=st==='SUBSCRIBED';etatConn=okConn?'En direct':st==='CLOSED'?'Connexion perdue':'Reconnexion…';barre()});
+}
+async function entrer(s){
+ user=s?s.user:null;role='consultation';chargeOK=false;errBase='';R=[];P=[];L=[];hR=0;sel=0;
+ if(canal){try{sb.removeChannel(canal)}catch(e){}canal=null}
+ if(!user){okConn=false;etatConn='Non connecté'}
+ else{
+  etatConn='Chargement…';okConn=false;barre();
+  try{
+   const pr=await sb.from('profils').select('role').eq('id',user.id).maybeSingle();if(pr.data&&pr.data.role)role=pr.data.role;
+   await charger();chargeOK=true;ecouter();okConn=true;etatConn='En direct';
+  }catch(e){errBase=(e&&(e.message||e.details))||'Erreur inconnue';okConn=false;etatConn='Erreur base de données'}
+ }
+ barre();
+ if(user&&location.hash==='#connexion')location.hash='#supervision';else show(true);
+}
+function reessayer(){entrer(user?{user}:null)}
 
-/* ===== BARRE DU HAUT ===== */
+/* ===== BARRE DU HAUT ET ALARME ===== */
 function barre(){
- $('nav').innerHTML=PAGES.map(([k,n])=>`<a href="#${k}" class="${k===page?'on':''}">${n}</a>`).join('');
+ const vis=PAGES.filter(([k])=>!CONFIG||user||['accueil','apropos'].includes(k));
+ $('nav').innerHTML=vis.map(([k,n])=>`<a href="#${k}" class="${k===page?'on':''}">${n}</a>`).join('');
  $('statut').innerHTML=`<i class="pt ${okConn?'':'x'}"></i>${demo?'Mode démonstration':etatConn}`;
- $('btnLog').textContent=user?'Mon compte':role!=='consultation'?ROLES[role]:'Se connecter';
+ $('btnLog').textContent=user?'Mon compte':(demo&&role!=='consultation'?ROLES[role]:'Se connecter');
  alarme();
 }
 let son=false,ctx=null;
@@ -144,31 +185,32 @@ function alarme(){const A=alarmes(),cur=new Set(A.map(a=>a[0]+a[2]));[...ack].fo
  const grave=act.some(a=>a[2]==='crit'||a[2]==='mut');b.hidden=false;b.className=grave?'g':'';
  b.innerHTML=`<b>${grave?'ALARME':'Attention'} :</b> ${act.map(a=>esc(a[0])+' : '+a[1]).join(' · ')} <a href="#alertes">Voir</a>`}
 function bip(){const b=$('alarme');if(!son||b.hidden)return;try{ctx=ctx||new AudioContext();const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=b.className==='g'?880:600;o.connect(g);g.connect(ctx.destination);g.gain.value=.12;o.start();o.stop(ctx.currentTime+.25)}catch(e){}}
-$('btnSon').onclick=()=>{son=!son;$('btnSon').textContent='Son : '+(son?'oui':'non');if(son){ctx=ctx||new AudioContext();ctx.resume()}};
+$('btnSon').onclick=()=>{son=!son;$('btnSon').textContent='Son : '+(son?'oui':'non');if(son){try{ctx=ctx||new AudioContext();ctx.resume()}catch(e){}}};
 setInterval(bip,2500);
-$('btnLog').onclick=ouvrirCompte;
-const msg=t=>{const m=$('dMsg');if(m)m.textContent=t};
-function ouvrirCompte(){
- $('dlgIn').innerHTML=`<div style="display:flex;justify-content:space-between;gap:20px"><h3>${user?'Mon compte':'Se connecter'}</h3><button class="btn s p" onclick="$('dlg').close()">Fermer</button></div>`+
- (demo?`<p class="gris">Mode démonstration : la vraie connexion s’active quand Supabase est branché. Essayez un profil :</p><div class="chips">${Object.keys(ROLES).map(r=>`<button class="btn ${r===role?'':'s'}" onclick="roleDemo('${r}')">${ROLES[r]}</button>`).join('')}</div>`
- :user?`<p>${esc(user.email||user.phone)}<br><span class="gris">Profil : ${ROLES[role]}</span></p><button class="btn" onclick="sb.auth.signOut();$('dlg').close()">Se déconnecter</button>`
- :`<div class="cx"><button class="btn s" onclick="google()">Continuer avec Google</button><p class="gris ou">ou avec votre e-mail</p>
- <input id="cEm" type="email" placeholder="E-mail" autocomplete="email"><input id="cMd" type="password" placeholder="Mot de passe (6 caractères minimum)" autocomplete="current-password">
- <div class="chips"><button class="btn" onclick="mail(false)">Se connecter</button><button class="btn s" onclick="mail(true)">Créer un compte</button></div>
- <p class="gris ou">ou avec votre numéro de téléphone</p><input id="cTel" type="tel" placeholder="+221 7X XXX XX XX"><div id="cCode" style="display:none"><input id="cTok" inputmode="numeric" placeholder="Code reçu par SMS"></div>
- <button class="btn s" id="bTel" onclick="tel()">Recevoir un code par SMS</button></div><p id="dMsg" class="gris"></p><p class="gris" style="font-size:13px">Un nouveau compte a le profil Consultation. Un administrateur peut ensuite vous donner d’autres droits.</p>`);
- $('dlg').showModal()}
-function roleDemo(r){role=r;$('dlg').close();barre();rafraichir()}
+$('btnLog').onclick=()=>aller('connexion');
+
+/* ===== CONNEXION ET CRÉATION DE COMPTE ===== */
 const retour=()=>location.origin+location.pathname;
-async function google(){const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:retour()}});if(error)msg('Google n’est pas encore activé dans Supabase.')}
-async function mail(neuf){const e=$('cEm').value,p=$('cMd').value;if(!e||p.length<6)return msg('E-mail et mot de passe (6 caractères minimum) requis.');
- const {error,data}=neuf?await sb.auth.signUp({email:e,password:p,options:{emailRedirectTo:retour()}}):await sb.auth.signInWithPassword({email:e,password:p});
- if(error)return msg(neuf?'Création impossible : '+error.message:'E-mail ou mot de passe incorrect.');
- if(neuf&&!data.session)return msg('Compte créé. Ouvrez le lien de confirmation envoyé par e-mail.');$('dlg').close()}
-async function tel(){const t=$('cTel').value.replace(/\s/g,'');
- if($('cCode').style.display==='none'){if(!t)return msg('Entrez votre numéro avec l’indicatif (+221…).');
-  const {error}=await sb.auth.signInWithOtp({phone:t});if(error)return msg('La connexion par SMS n’est pas encore activée.');$('cCode').style.display='';$('bTel').textContent='Valider le code';return msg('Code envoyé par SMS.')}
- const {error}=await sb.auth.verifyOtp({phone:t,token:$('cTok').value,type:'sms'});if(error)msg('Code incorrect.');else $('dlg').close()}
+const traduire=m=>/Invalid login/i.test(m)?'E-mail ou mot de passe incorrect.':/not confirmed/i.test(m)?'Confirmez d’abord votre adresse e-mail (lien reçu par courrier), puis reconnectez-vous.':/already registered/i.test(m)?'Cette adresse e-mail a déjà un compte. Connectez-vous.':/rate limit|too many|seconds/i.test(m)?'Trop de tentatives ou d’e-mails envoyés. Patientez quelques minutes puis réessayez.':/signups? not allowed|disabled/i.test(m)?'La création de compte est désactivée dans Supabase.':/Failed to fetch|NetworkError/i.test(m)?'Connexion Internet impossible.':m;
+const msgA=(t,k)=>{const m=$('aMsg');if(m){m.textContent=t;m.className='msg '+(k||'er');m.hidden=false}};
+function modeA(m){modeAuth=m;show()}
+async function soumettre(e){e.preventDefault();
+ const em=$('aEm').value.trim(),pw=$('aMd').value,neuf=modeAuth==='creation',b=$('aBtn');
+ if(pw.length<6)return msgA('Le mot de passe doit avoir au moins 6 caractères.');
+ if(neuf&&pw!==$('aMd2').value)return msgA('Les deux mots de passe ne sont pas identiques.');
+ b.disabled=true;b.textContent='Patientez…';
+ try{
+  const {data,error}=neuf?await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:retour()}}):await sb.auth.signInWithPassword({email:em,password:pw});
+  if(error)msgA(traduire(error.message));
+  else if(neuf&&data.user&&data.user.identities&&data.user.identities.length===0)msgA('Cette adresse e-mail a déjà un compte. Connectez-vous.');
+  else if(neuf&&!data.session)msgA('Compte créé. Un e-mail de confirmation vous a été envoyé : cliquez sur le lien, puis connectez-vous.','ok');
+ }catch(x){msgA(traduire(String(x.message||x)))}
+ if($('aBtn')){b.disabled=false;b.textContent=neuf?'Créer mon compte':'Se connecter'}
+}
+async function google(){const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:retour()}});if(error)msgA('Google n’est pas activé dans Supabase.')}
+async function sortir(){await sb.auth.signOut()}
+function roleDemo(r){role=r;aller('supervision')}
+
 $('btnTh').onclick=()=>{const s=document.documentElement.dataset.theme==='clair';document.documentElement.dataset.theme=s?'sombre':'clair';$('btnTh').textContent=s?'Clair':'Sombre'};
 
 /* ===== OUTILS ===== */
@@ -192,13 +234,26 @@ function majProto(){const r=R[0],[l,c]=niv(r),m=mut(r),T=taux(r),A=alarmes().fil
  $('pCards').innerHTML=k('Niveau',m?'—':r.pct.toFixed(1)+' %')+k('Volume dans le seau',m?'—':fv(vol(r)))+k('Autonomie estimée',m||!T?'—':h<1?Math.round(h*60)+' min':h.toFixed(1)+' h','var(--sun)')+k('Consommation observée',T?(T*r.cap*10).toFixed(2)+' L/h':'—','var(--sun)')+k('Température',r.q.temp!=null?r.q.temp+' °C':'—')+k('Dernière mesure',r.maj.getTime()?'il y a '+ago(r.maj):'jamais')+k('Capteur',m?'Muet':'Actif',m?'var(--mut)':'var(--ok)')+k('Alarme',A.length?'ACTIVE':'Aucune',A.length?'var(--coral)':'var(--ok)');
  const v=r.hist.slice(-120).map(p=>p.v),Y=y=>180-y*1.6;
  $('pCourbe').innerHTML=v.length>1?`<svg viewBox="0 0 640 200" style="min-width:480px;width:100%">${[0,50,100].map(y=>`<line x1="40" x2="620" y1="${Y(y)}" y2="${Y(y)}" stroke="rgba(90,111,134,.3)"/><text x="0" y="${Y(y)+4}" font-size="12" fill="var(--gris)">${y} %</text>`).join('')}<line x1="40" x2="620" y1="${Y(SEUIL_BAS)}" y2="${Y(SEUIL_BAS)}" stroke="var(--cmd)" stroke-dasharray="6 5"/><line x1="40" x2="620" y1="${Y(SEUIL_CRIT)}" y2="${Y(SEUIL_CRIT)}" stroke="var(--coral)" stroke-dasharray="6 5"/><polyline fill="none" stroke="var(--turq)" stroke-width="4" stroke-linejoin="round" points="${v.map((y,i)=>`${40+i*580/(v.length-1)},${Y(y)}`).join(' ')}"/></svg>`:vide('En attente des premières mesures de l’ESP32…')}
+const bulles=()=>[8,20,33,47,60,74,88].map((x,i)=>`<span class="bl" style="--x:${x}%;--s:${10+i%3*8}px;--d:${7+i%4*2}s;animation-delay:-${i*1.3}s"></span>`).join('');
+const SCHEMA=`<svg viewBox="0 0 900 250" role="img" aria-label="Schéma : seau, capteur, ESP32, Wi-Fi, base de données, site">
+<rect class="sv-b" x="40" y="110" width="110" height="105" rx="10"/><rect class="sv-niv" x="45" y="125" width="100" height="85" rx="6" fill="#1CC5B7" opacity=".85"/>
+<rect x="70" y="40" width="60" height="26" rx="6" fill="#12306B"/><path class="sv-w" d="M85 74q15 8 30 0"/><path class="sv-w" style="animation-delay:.3s" d="M80 83q20 10 40 0"/><path class="sv-w" style="animation-delay:.6s" d="M75 92q25 12 50 0"/>
+<path class="sv-fl" d="M130 53H190V130H250"/>
+<rect class="sv-b" x="250" y="95" width="110" height="70" rx="10"/><text x="305" y="136" class="sv-t" style="font-size:17px;font-weight:700">ESP32</text><circle cx="270" cy="108" r="4" fill="#1CC5B7"/><circle cx="284" cy="108" r="4" fill="#FFC21A"/>
+<path class="sv-fl" d="M360 130H400"/>
+<path class="sv-w" d="M418 118a14 14 0 0 1 24 0"/><path class="sv-w" style="animation-delay:.3s" d="M408 108a28 28 0 0 1 44 0"/><path class="sv-w" style="animation-delay:.6s" d="M398 98a42 42 0 0 1 64 0"/><circle cx="430" cy="130" r="5" fill="#12306B"/>
+<path class="sv-fl" d="M462 130H535"/>
+<path class="sv-b" d="M540 105v50c0 9 18 15 40 15s40-6 40-15v-50"/><ellipse class="sv-b" cx="580" cy="105" rx="40" ry="13"/><path class="sv-b" fill="none" d="M540 130c0 9 18 15 40 15s40-6 40-15"/>
+<path class="sv-fl" d="M620 130H725"/>
+<rect class="sv-b" x="725" y="85" width="140" height="90" rx="10"/><rect x="740" y="100" width="40" height="60" rx="5" fill="#1CC5B7" opacity=".25"/><rect class="sv-niv" x="740" y="125" width="40" height="35" rx="5" fill="#1CC5B7"/><rect x="795" y="105" width="55" height="8" rx="4" fill="#FFC21A"/><rect x="795" y="125" width="40" height="8" rx="4" fill="#FF5C47"/><rect x="795" y="145" width="50" height="8" rx="4" fill="#12306B" opacity=".4"/><rect x="780" y="175" width="30" height="12" fill="#12306B"/>
+<text class="sv-t" x="95" y="238">1. Capteur et seau</text><text class="sv-t" x="305" y="238">2. ESP32</text><text class="sv-t" x="430" y="238">3. Wi-Fi</text><text class="sv-t" x="580" y="238">4. Base de données</text><text class="sv-t" x="795" y="238">5. Site HydroGuard</text></svg>`;
 const V={
-accueil:()=>`<div class="hero"><h1>Fini les coupures d’eau par surprise.</h1><p>HydroGuard mesure le niveau de chaque réservoir du campus social, suit la qualité de l’eau et aide à organiser les livraisons avant la rupture.</p><br><a class="btn" href="#supervision" style="text-decoration:none">Voir la supervision</a><div class="ros"></div></div>
-<div class="grid"><div class="c o" style="--k:var(--turq)"><small>Réservoirs suivis</small><b class="n" data-n="${R.length}">${R.length}</b></div><div class="c o"><small>Coupures par mois (à renseigner après la visite)</small><b class="n">[ X ]</b></div><div class="c o" style="--k:var(--coral)"><small>Mesure du niveau</small><b class="n">24 h / 24</b></div></div>
+accueil:()=>`<div class="hero"><h1>Fini les coupures d’eau par surprise.</h1><p>HydroGuard mesure le niveau de chaque réservoir du campus social, suit la qualité de l’eau et aide à organiser les livraisons avant la rupture.</p><br><a class="btn" href="#${CONFIG&&!user?'connexion':'supervision'}" style="text-decoration:none">${CONFIG&&!user?'Se connecter':'Voir la supervision'}</a>${bulles()}<div class="ros"></div></div>
+<div class="grid"><div class="c o" style="--k:var(--turq)"><small>Prototype</small><b class="n" style="font-size:21px">1 seau, 1 ESP32</b></div><div class="c o"><small>Une mesure envoyée toutes les</small><b class="n">10 s</b></div><div class="c o" style="--k:var(--coral)"><small>Seuils d’alarme</small><b class="n">${SEUIL_BAS} % · ${SEUIL_CRIT} %</b></div></div>
 <h2 style="margin-top:44px">Le problème</h2><p class="sous">Les coupures viennent d’un stock insuffisant, mais aussi d’une pompe, d’une vanne, d’une canalisation ou de l’électricité. HydroGuard commence par mesurer pour comprendre les vraies causes.</p>
 <h2>Comment ça marche</h2><div class="grid">${[['1. Capteur','Un capteur ultrasonique mesure la distance jusqu’à la surface de l’eau.'],['2. ESP32','Le microcontrôleur filtre la mesure et calcule le niveau.'],['3. Transmission','Les données partent en Wi-Fi vers la base de données.'],['4. Plateforme','Vous suivez niveaux, qualité et livraisons depuis ce site.']].map(([a,b])=>`<div class="c"><h3>${a}</h3><p class="gris">${b}</p></div>`).join('')}</div>
 <h2 style="margin-top:44px">L’équipe, trois pôles</h2><div class="grid">${[['Génie mécanique et hydraulique','Diagnostic, calculs de capacité, étude des pompes.'],['Électronique et instrumentation','Capteurs, ESP32, communication, étalonnage.'],['Informatique','Base de données, plateforme web, suivi des livraisons.']].map(([a,b])=>`<div class="c o"><h3>${a}</h3><p class="gris">${b}</p></div>`).join('')}</div>
-<h2 style="margin-top:44px">Sur le terrain</h2><div class="grid">${photo('reservoir.jpg','Un réservoir du campus')}${photo('prototype.jpg','Le prototype ESP32')}${photo('equipe.jpg','L’équipe HydroGuard')}</div>`,
+<h2 style="margin-top:44px">Le prototype en un coup d’œil</h2><p class="sous">Un capteur mesure le niveau d’eau du seau, l’ESP32 envoie la mesure par Wi-Fi, et le site l’affiche en direct avec ses alarmes.</p><div class="c schema">${SCHEMA}</div>`,
 
 supervision:()=>R.length===1?proto():`<h2>Supervision</h2><p class="sous">Touchez un point pour voir le détail. Un point gris signale un capteur muet.</p>
 <div class="grid" style="margin:0 0 20px"><div class="c o" style="--k:var(--turq)"><small>Eau disponible</small><b class="n" id="kV">0</b>m³</div><div class="c o"><small>Niveau moyen</small><b class="n" id="kM">0</b>%</div><div class="c o" style="--k:var(--coral)"><small>Plus petite autonomie</small><b class="n" id="kA">0</b>h</div></div>
@@ -210,7 +265,7 @@ ${R.map((r,i)=>{const [x,y]=POS[i]||[100+i*90,60];return `<g class="pin" id="pin
 <p class="note">HydroGuard suit des indicateurs. Il ne certifie pas la potabilité : des analyses microbiologiques en laboratoire restent nécessaires.</p>`,
 qualite:()=>`<h2>Qualité de l’eau</h2><p class="sous">Surveillance d’indicateurs physico-chimiques. Une valeur inhabituelle est un signal à vérifier, pas un verdict.</p><div class="tw"><table><tr><th>Réservoir</th><th>pH</th><th>Turbidité (NTU)</th><th>Conductivité (µS/cm)</th><th>Température (°C)</th><th>Dernière analyse labo</th></tr>${R.map(r=>`<tr><td><b>${esc(r.id)}</b> ${esc(r.nom)}</td>${['ph','turb','cond','temp'].map(k=>`<td>${r.q[k]??'—'}</td>`).join('')}<td>${esc(r.analyse)}</td></tr>`).join('')}</table></div><p class="note">Un pH et une turbidité satisfaisants n’excluent pas la présence de microorganismes pathogènes. Faites réaliser des analyses périodiques par un laboratoire compétent.</p>`,
 pompes:()=>`<h2>Pompes et réseau</h2><p class="sous">État marche/arrêt, débit et pression. Ces données arriveront quand les capteurs seront installés.</p>${P.length?`<div class="grid">${P.map(p=>`<div class="c o" style="--k:${p.marche?'var(--turq)':'var(--mut)'}"><h3>${esc(p.nom)}</h3><span class="tag" style="--c:${p.marche?'var(--ok)':'var(--mut)'}">${p.marche?'En marche':'À l’arrêt'}</span><p class="gris">Réservoir ${esc(p.res)}<br>Débit : <b>${p.debit??'—'}</b> L/min<br>Pression : <b>${p.pression??'—'}</b> bar</p><div class="bar"><i style="width:${Math.min(100,(p.pression||0)/6*100)}%"></i></div></div>`).join('')}</div>`:vide('Aucune pompe enregistrée.')}`,
-appro:()=>`<h2>Approvisionnement</h2><p class="sous">Chaque demande est validée par un responsable avant d’être envoyée au fournisseur.</p>${peut()?`<form class="form" id="fL">${selRes('fR',0)}<label>Volume (m³)<input type="number" id="fV" min="1" max="30" value="10"></label><label>Fournisseur<select id="fF"><option>Fournisseur A</option><option>Fournisseur B</option></select></label><button class="btn">Créer la demande</button></form>`:'<p class="note" style="margin-top:0">Cette action est réservée aux responsables. Connectez-vous ou créez un compte pour continuer.<br><br><button class="btn" onclick="ouvrirCompte()">Se connecter ou créer un compte</button></p>'}
+appro:()=>`<h2>Approvisionnement</h2><p class="sous">Chaque demande est validée par un responsable avant d’être envoyée au fournisseur.</p>${peut()?`<form class="form" id="fL">${selRes('fR',0)}<label>Volume (m³)<input type="number" id="fV" min="1" max="30" value="10"></label><label>Fournisseur<select id="fF"><option>Fournisseur A</option><option>Fournisseur B</option></select></label><button class="btn">Créer la demande</button></form>`:'<p class="note" style="margin-top:0">Cette action est réservée aux responsables. Connectez-vous ou créez un compte pour continuer.<br><br><button class="btn" onclick="aller(\'connexion\')">Se connecter ou créer un compte</button></p>'}
 ${L.length?`<div class="tw"><table><tr><th>Date</th><th>Réservoir</th><th>Fournisseur</th><th>Volume</th><th>État</th><th></th></tr>${L.map(l=>`<tr><td>${esc(l.d)}</td><td>${esc(l.res)}</td><td>${esc(l.four)}</td><td>${l.vol} m³</td><td><span class="tag">${esc(l.st)}</span></td><td>${peut()&&l.st==='À valider'?`<button class="btn p" onclick="avance(${l.id},'Validée')">Valider</button>`:peut()&&l.st==='Validée'?`<button class="btn p" onclick="avance(${l.id},'Livrée')">Marquer livrée</button>`:''}</td></tr>`).join('')}</table></div><br><button class="btn s" onclick="csv('livraisons.csv',[['date','reservoir','fournisseur','volume_m3','etat'],...L.map(l=>[l.d,l.res,l.four,l.vol,l.st])])">Exporter en CSV</button>`:vide('Aucune demande pour le moment.')}`,
 historique:()=>{const r=R[hR]||R[0];const h=r?r.hist:[];const v=h.map(x=>x.v);let rempl=0;for(let i=1;i<v.length;i++)if(v[i]-v[i-1]>15)rempl++;
  return `<h2>Historique et statistiques</h2><p class="sous">Niveau mesuré sur les dernières 24 heures.</p><div class="form">${selRes('hS',hR)}<button class="btn s" onclick="csv('${r?r.id:'mesures'}.csv',[['horodatage','niveau_pct'],...R[hR].hist.map(x=>[x.t.toISOString(),x.v])])">Exporter en CSV</button></div>
@@ -218,7 +273,15 @@ historique:()=>{const r=R[hR]||R[0];const h=r?r.hist:[];const v=h.map(x=>x.v);le
  <div class="c tw">${v.length>1?`<svg viewBox="0 0 640 200" style="min-width:480px;width:100%">${[0,50,100].map(y=>`<line x1="40" x2="620" y1="${180-y*1.6}" y2="${180-y*1.6}" stroke="rgba(90,111,134,.3)"/><text x="0" y="${184-y*1.6}" font-size="12" fill="var(--gris)">${y} %</text>`).join('')}<polyline fill="none" stroke="var(--turq)" stroke-width="4" stroke-linejoin="round" points="${v.map((y,i)=>`${40+i*580/(v.length-1)},${180-y*1.6}`).join(' ')}"/></svg>`:vide('Pas assez de mesures.')}</div>`},
 alertes:()=>{const A=alarmes();
  return `<h2>Alertes</h2><p class="sous">Page de suivi pour les responsables. Les alertes disparaissent quand la situation revient à la normale.</p>${A.length?`<div class="tw"><table>${A.map(([id,m,t])=>`<tr style="${ack.has(id+t)?'opacity:.5':''}"><td><b>${id}</b></td><td>${m}</td><td>${ack.has(id+t)?'Prise en charge':`<button class="btn p" onclick="ack.add('${id+t}');show()">Prendre en charge</button>`}</td></tr>`).join('')}</table></div>`:vide('Aucune alerte : tous les réservoirs sont dans la plage normale.')}`},
-apropos:()=>`<h2>À propos</h2><p class="sous">HydroGuard est un projet de l’École Supérieure Polytechnique (ESP-UCAD), Dakar, préparé pour un concours.</p><div class="grid"><div class="c o"><h3>Le projet</h3><p class="gris">Un système d’aide à la décision : mesurer, comprendre, anticiper et suivre les interventions sur l’eau du campus social.</p></div><div class="c o" style="--k:var(--turq)"><h3>L’équipe</h3><p class="gris">[ Noms des membres et de l’encadrant à compléter ]</p></div><div class="c o" style="--k:var(--coral)"><h3>Contact</h3><p class="gris">[ Adresse e-mail du projet à compléter ]</p></div></div>`};
+connexion:()=>{const redir=CONFIG&&!user&&PROT.includes(location.hash.slice(1)),neuf=modeAuth==='creation';
+ const gauche=`<div class="auth-g">${bulles()}<div class="logo" style="font-size:22px"><span class="goutte"></span>HydroGuard</div><h2 style="margin-top:26px;font-size:26px">L’eau du prototype,<br>en direct.</h2><ul><li>Niveau mesuré par l’ESP32</li><li>Alarme automatique</li><li>Historique et export</li></ul></div>`;
+ let d;
+ if(demo)d=`<h2>Mode démonstration</h2><p class="gris">Le site utilise des données simulées. Choisissez un profil pour l’essayer.</p><div class="chips">${Object.keys(ROLES).map(r=>`<button class="btn ${r===role?'':'s'}" onclick="roleDemo('${r}')">${ROLES[r]}</button>`).join('')}</div>`;
+ else if(user)d=`<h2>Mon compte</h2><p>${esc(user.email||'')}<br><span class="gris">Profil : ${ROLES[role]||esc(role)}</span></p><div class="chips"><a class="btn" href="#supervision" style="text-decoration:none">Voir la supervision</a><button class="btn s" onclick="sortir()">Se déconnecter</button></div>`;
+ else d=`<h2>${neuf?'Créer un compte':'Connexion'}</h2>${redir?'<p class="msg ok">Connectez-vous pour accéder aux données.</p>':''}<div class="tabs"><button class="${neuf?'':'on'}" onclick="modeA('connexion')">Se connecter</button><button class="${neuf?'on':''}" onclick="modeA('creation')">Créer un compte</button></div>
+ <form id="fAuth" class="cx"><input id="aEm" type="email" placeholder="Adresse e-mail" autocomplete="email" required><input id="aMd" type="password" placeholder="Mot de passe (6 caractères minimum)" autocomplete="${neuf?'new-password':'current-password'}" required>${neuf?'<input id="aMd2" type="password" placeholder="Confirmer le mot de passe" autocomplete="new-password" required>':''}<button class="btn" id="aBtn" type="submit">${neuf?'Créer mon compte':'Se connecter'}</button></form>${GOOGLE_ACTIF?'<p class="gris ou">ou</p><button class="btn s" onclick="google()">Continuer avec Google</button>':''}<p id="aMsg" class="msg" hidden></p><p class="gris" style="font-size:13px">Les droits (administrateur, responsable…) sont attribués par l’administrateur du projet.</p>`;
+ return `<div class="auth">${gauche}<div class="auth-f">${d}</div></div>`},
+apropos:()=>`<h2>À propos</h2><p class="sous">HydroGuard est un projet de l’École Supérieure Polytechnique (ESP-UCAD), Dakar, préparé pour un concours.</p><div class="grid"><div class="c o"><h3>Le projet</h3><p class="gris">Un système d’aide à la décision : mesurer, comprendre, anticiper et suivre les interventions sur l’eau du campus social.</p></div><div class="c o" style="--k:var(--turq)"><h3>L’équipe</h3><p class="gris">Étudiants de l’École Supérieure Polytechnique de Dakar, répartis en trois pôles : mécanique et hydraulique, électronique et instrumentation, informatique.</p></div><div class="c o" style="--k:var(--coral)"><h3>Contact</h3><p class="gris">Pour toute question, contactez l’équipe via l’ESP-UCAD, Dakar.</p></div></div>`};
 
 /* ===== ACTIONS ===== */
 function ch(i){sel=i;maj()}
@@ -235,29 +298,48 @@ function maj(){
  $('pan').innerHTML=`<h3>${esc(r.id)} : ${esc(r.nom)}</h3><small class="gris">Alimente : ${esc(r.bat)}</small><div class="cuve" style="--c:var(${c})"><div class="niv" style="height:${mut(r)?0:r.pct}%"></div><div class="pct">${mut(r)?'—':Math.round(r.pct)+' %'}</div></div><span class="tag" style="--c:var(${c})">${l}</span>
  <div class="inf"><div><small>Volume</small><b>${mut(r)?'—':vol(r).toFixed(1)+' m³'}</b></div><div><small>Autonomie</small><b>${mut(r)?'—':'≈ '+aut(r)+' h'}</b></div><div><small>pH</small><b>${f(r.q.ph)}</b></div><div><small>Turbidité</small><b>${f(r.q.turb)} NTU</b></div><div><small>Température</small><b>${f(r.q.temp)} °C</b></div><div><small>Dernière mesure</small><b>${r.maj.getTime()?'il y a '+ago(r.maj):'jamais'}</b></div></div>`}
 function show(nouv){
- page=PAGES.some(p=>p[0]===location.hash.slice(1))?location.hash.slice(1):'accueil';barre();
- if(!R.length){$('v').innerHTML=vide('Chargement des données…');return}
- $('v').innerHTML=V[page]();
+ const h=location.hash.slice(1);page=[...PAGES.map(p=>p[0]),'connexion'].includes(h)?h:'accueil';
+ if(CONFIG&&!user&&PROT.includes(page))page='connexion';
+ barre();const v=$('v');
+ if(CONFIG&&PROT.includes(page)){
+  if(errBase){v.innerHTML=erreurBase();if(nouv)anime();return}
+  if(!chargeOK){v.innerHTML=vide('Chargement des données…');return}
+  if(!R.length){v.innerHTML=vide('Aucun réservoir dans la base. Ajoutez-en dans Supabase (table « reservoirs »).');return}
+ }
+ v.innerHTML=V[page]();
  if(nouv)anime();
  if(page==='supervision')maj();
+ if($('fAuth'))$('fAuth').onsubmit=soumettre;
  if(page==='appro'&&$('fL'))$('fL').onsubmit=e=>{e.preventDefault();creer()};
  if($('hS'))$('hS').onchange=e=>{hR=+e.target.value;show()};
 }
+const erreurBase=()=>`<div class="c o" style="--k:var(--coral)"><h3>Connexion à la base de données impossible</h3><p class="gris">Message de Supabase : <b>${esc(errBase)}</b></p><p class="gris">Vérifiez que le script SQL d’installation a bien été exécuté, puis réessayez.</p><button class="btn" onclick="reessayer()">Réessayer</button></div>`;
 function anime(){const v=$('v');v.style.animation='none';v.offsetHeight;v.style.animation='';
- const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('v');io.unobserve(e.target)}}),{threshold:.1});
+ const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const t=e.target;t.classList.add('v');setTimeout(()=>t.style.transitionDelay='',900);io.unobserve(t)}}),{threshold:.1});
  v.querySelectorAll('.hero,.c,.ph,table,h2').forEach((el,i)=>{el.classList.add('rv');el.style.transitionDelay=(i%4)*70+'ms';io.observe(el)});
  v.querySelectorAll('[data-n]').forEach(el=>{const n=+el.dataset.n;let i=0;const t=setInterval(()=>{el.textContent=Math.round(n*++i/20);if(i>=20)clearInterval(t)},40)})}
 function rafraichir(){
  if(['INPUT','SELECT'].includes(document.activeElement.tagName)&&$('v').contains(document.activeElement))return;
- if(['accueil','apropos'].includes(page)){barre();return}
+ if(['accueil','apropos','connexion'].includes(page)){barre();return}
  page==='supervision'&&($('pin0')||$('pTank'))?(barre(),maj()):show()}
 addEventListener('hashchange',()=>{scrollTo(0,0);show(true)});
 
 /* ===== DÉMARRAGE ===== */
 (async()=>{
- demoData();
- if(SUPABASE_URL&&SUPABASE_KEY){try{R=[];await brancher()}catch(e){console.warn(e);demoData();okConn=false;etatConn='Connexion perdue'}}
- if(demo)setInterval(()=>{R.forEach((r,i)=>{if(i===3&&R.length>1)return;if(R.length===1){r.pct=r.pct<6?92:r.pct-.6;r.q.temp=+(27+Math.random()).toFixed(1)}else r.pct=Math.max(8,Math.min(95,r.pct+(Math.random()-.55)*2.4));r.maj=new Date();r.hist.push({t:r.maj,v:r.pct});r.hist.shift()});rafraichir()},4000);
+ if(!CONFIG){
+  demo=true;demoData();
+  setInterval(()=>{R.forEach((r,i)=>{if(i===3&&R.length>1)return;if(R.length===1){r.pct=r.pct<6?92:r.pct-.6;r.q.temp=+(27+Math.random()).toFixed(1)}else r.pct=Math.max(8,Math.min(95,r.pct+(Math.random()-.55)*2.4));r.maj=new Date();r.hist.push({t:r.maj,v:r.pct});r.hist.shift()});rafraichir()},4000);
+ }else{
+  demo=false;okConn=false;etatConn='Non connecté';
+  if(typeof supabase==='undefined'){errBase='La bibliothèque Supabase n’a pas pu se charger. Vérifiez votre connexion Internet.'}
+  else{
+   try{
+    sb=supabase.createClient(SUPABASE_URL.trim(),SUPABASE_KEY.trim());
+    const {data}=await sb.auth.getSession();await entrer(data.session);
+    sb.auth.onAuthStateChange((ev,s)=>{if(ev==='SIGNED_IN'&&s&&(!user||user.id!==s.user.id))setTimeout(()=>entrer(s),0);else if(ev==='SIGNED_OUT')setTimeout(()=>entrer(null),0)});
+   }catch(e){errBase='Configuration Supabase invalide : '+(e.message||e)}
+  }
+ }
  setInterval(rafraichir,15000);show(true);
 })();
 </script></body></html>
